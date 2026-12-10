@@ -1,0 +1,52 @@
+name: Build E15 boot image
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    env:
+      ARCH: arm64
+      CROSS_COMPILE: aarch64-linux-gnu-
+      KERNEL_TAG: v7.3.1
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu libc6-dev-arm64-cross \
+            flex bison bc libssl-dev device-tree-compiler
+
+      - name: Fetch kernel
+        run: git clone --depth 1 --branch "$KERNEL_TAG" https://github.com/gregkh/linux.git linux
+
+      - name: Configure
+        run: |
+          make -C linux KCONFIG_ALLCONFIG="$PWD/config/e15.config" allnoconfig
+          # Fail early if an option was silently dropped
+          grep -E '^CONFIG_[A-Z0-9_]+=y' config/e15.config | while read -r opt; do
+            grep -qx "$opt" linux/.config || { echo "missing: $opt"; exit 1; }
+          done
+
+      - name: Build kernel
+        run: make -C linux -j"$(nproc)" Image.gz
+
+      - name: Build device tree, init and boot image
+        run: |
+          mkdir -p out
+          dtc -@ -I dts -O dtb -o out/e15.dtb dts/mt6753-deasytech-e15.dts
+          ${CROSS_COMPILE}gcc -static -Os -s -Wall -o out/init initramfs/init.c
+          python3 scripts/mkbootimg.py linux/arch/arm64/boot/Image.gz out/e15.dtb out/init out/e15-boot-stage0.img
+          cp linux/.config out/kernel.config
+          (cd out && sha256sum e15-boot-stage0.img > SHA256SUMS)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e15-boot-stage0
+          path: |
+            out/e15-boot-stage0.img
+            out/SHA256SUMS
+            out/kernel.config
