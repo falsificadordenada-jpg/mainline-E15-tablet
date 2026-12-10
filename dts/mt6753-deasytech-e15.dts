@@ -91,6 +91,19 @@
 		#clock-cells = <0>;
 	};
 
+	clk13m: clock-13m {
+		compatible = "fixed-clock";
+		#clock-cells = <0>;
+		clock-frequency = <13000000>;
+	};
+
+	/* Starts the ARM system counter, which lk leaves stopped */
+	timer@10200670 {
+		compatible = "mediatek,mt6735-systimer", "mediatek,mt6795-systimer";
+		reg = <0x0 0x10200670 0x0 0x10>;
+		clocks = <&clk13m>;
+	};
+
 	timer {
 		compatible = "arm,armv8-timer";
 		interrupt-parent = <&gic>;
