@@ -1,0 +1,169 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * DEasyTech E15 (MT6753) - stage 0 DRAFT. Not booted on hardware yet.
+ * Values come from the stock DTB; the odmdtbo overlay applies cleanly with
+ * fdtoverlay on the host.
+ *
+ * Build with: dtc -@ -I dts -O dtb
+ */
+/dts-v1/;
+
+/ {
+	model = "DEasyTech E15";
+	compatible = "deasytech,e15", "mediatek,mt6753";
+	interrupt-parent = <&sysirq>;
+	#address-cells = <2>;
+	#size-cells = <2>;
+
+	chosen {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+		bootargs = "";	/* rewritten by lk; use CONFIG_CMDLINE */
+
+		/* panel jd6135ba_wxga_dsi_vdo, left running by lk */
+		framebuffer@ff7b0000 {
+			compatible = "simple-framebuffer";
+			reg = <0x0 0xff7b0000 0x0 0x260000>;
+			width = <600>;
+			height = <1024>;
+			stride = <2432>;
+			format = "a8r8g8b8";	/* to be confirmed on screen */
+		};
+	};
+
+	memory@40000000 {
+		device_type = "memory";
+		reg = <0x0 0x40000000 0x0 0x40000000>;	/* lk patches the real size */
+	};
+
+	/*
+	 * Only regions the stock DTB declares at fixed addresses. ATF, framebuffer,
+	 * modem etc. are left to lk, which adds its own reservations.
+	 */
+	reserved-memory {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		ram_console@43f00000 {
+			reg = <0x0 0x43f00000 0x0 0x10000>;
+			no-map;
+		};
+
+		ramoops@43f10000 {
+			compatible = "ramoops";
+			reg = <0x0 0x43f10000 0x0 0xe0000>;
+			record-size = <0x1000>;
+			console-size = <0x10000>;	/* same layout as stock 3.18 */
+			pmsg-size = <0x10000>;
+		};
+
+		minirdump@43ff0000 {
+			reg = <0x0 0x43ff0000 0x0 0x10000>;
+			no-map;
+		};
+	};
+
+	cpus {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		/* boot CPU only for stage 0 */
+		cpu@0 {
+			device_type = "cpu";
+			compatible = "arm,cortex-a53";
+			reg = <0x0>;
+		};
+	};
+
+	psci {
+		compatible = "arm,psci";
+		method = "smc";
+		cpu_suspend = <0x84000001>;
+		cpu_off = <0x84000002>;
+		cpu_on = <0x84000003>;
+	};
+
+	uart_clk: clock-26m {
+		compatible = "fixed-clock";
+		clock-frequency = <26000000>;
+		#clock-cells = <0>;
+	};
+
+	timer {
+		compatible = "arm,armv8-timer";
+		interrupt-parent = <&gic>;
+		interrupts = <1 13 8>, <1 14 8>, <1 11 8>, <1 10 8>;
+		clock-frequency = <13000000>;
+	};
+
+	sysirq: interrupt-controller@10200620 {
+		compatible = "mediatek,mt6735-sysirq", "mediatek,mt6577-sysirq";
+		interrupt-controller;
+		#interrupt-cells = <3>;
+		interrupt-parent = <&gic>;
+		reg = <0x0 0x10200620 0x0 0x20>;
+	};
+
+	watchdog@10212000 {
+		compatible = "mediatek,mt6735-wdt", "mediatek,mt6589-wdt";
+		reg = <0x0 0x10212000 0x0 0x100>;
+	};
+
+	gic: interrupt-controller@10221000 {
+		compatible = "arm,gic-400";
+		interrupt-controller;
+		#interrupt-cells = <3>;
+		interrupt-parent = <&gic>;
+		reg = <0x0 0x10221000 0x0 0x1000>,
+		      <0x0 0x10222000 0x0 0x2000>;
+	};
+
+	serial@11002000 {
+		compatible = "mediatek,mt6735-uart", "mediatek,mt6577-uart";
+		reg = <0x0 0x11002000 0x0 0x400>;
+		interrupts = <0 91 8>;
+		clocks = <&uart_clk>;
+	};
+
+	/*
+	 * lk applies the odmdtbo overlay and needs every target label to exist.
+	 * These parking nodes have no "compatible", so nothing probes from them.
+	 */
+	lk-overlay-sink {
+		odm: odm { status = "disabled"; };
+		bus: bus { status = "disabled"; };
+		i2c2: i2c2 { status = "disabled"; };
+		pio: pio { status = "disabled"; };
+		gyro: gyro { status = "disabled"; };
+		accdet: accdet { status = "disabled"; };
+		touch: touch { status = "disabled"; };
+		kd_camera_hw1: kd-camera-hw1 { status = "disabled"; };
+		consys: consys { status = "disabled"; };
+		mmc0: mmc0 { status = "disabled"; };
+		mmc1: mmc1 { status = "disabled"; };
+		mmc3: mmc3 { status = "disabled"; };
+		usb0: usb0 { status = "disabled"; };
+		i2c0: i2c0 { status = "disabled"; };
+		i2c1: i2c1 { status = "disabled"; };
+		i2c3: i2c3 { status = "disabled"; };
+		i2c4: i2c4 { status = "disabled"; };
+		msdc1_ins: msdc1-ins { status = "disabled"; };
+		eintc: eintc { status = "disabled"; };
+		als: als { status = "disabled"; };
+		gse_1: gse-1 { status = "disabled"; };
+		gpio_usage_mapping: gpio-usage-mapping { status = "disabled"; };
+		mt_pmic_vcama_ldo_reg: mt-pmic-vcama-ldo-reg { status = "disabled"; };
+		mt_pmic_vsim1_ldo_reg: mt-pmic-vsim1-ldo-reg { status = "disabled"; };
+		mt_pmic_vsim2_ldo_reg: mt-pmic-vsim2-ldo-reg { status = "disabled"; };
+		mt_pmic_vcam_af_ldo_reg: mt-pmic-vcam-af-ldo-reg { status = "disabled"; };
+		mt_pmic_vgp1_ldo_reg: mt-pmic-vgp1-ldo-reg { status = "disabled"; };
+		mt_pmic_vibr_ldo_reg: mt-pmic-vibr-ldo-reg { status = "disabled"; };
+		mt_pmic_vcamd_ldo_reg: mt-pmic-vcamd-ldo-reg { status = "disabled"; };
+		mt_pmic_vcam_io_ldo_reg: mt-pmic-vcam-io-ldo-reg { status = "disabled"; };
+		auxadc: auxadc { status = "disabled"; };
+		rf_clock_buffer_ctrl: rf-clock-buffer-ctrl { status = "disabled"; };
+		keypad: keypad { status = "disabled"; };
+	};
+};
