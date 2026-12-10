@@ -87,6 +87,7 @@
 
 	uart_clk: clock-26m {
 		compatible = "fixed-clock";
+		clock-output-names = "clk26m";
 		clock-frequency = <26000000>;
 		#clock-cells = <0>;
 	};
@@ -138,6 +139,32 @@
 		reg = <0x0 0x11002000 0x0 0x400>;
 		interrupts = <0 91 8>;
 		clocks = <&uart_clk>;
+	};
+
+	infracfg: syscon@10000000 {
+		compatible = "mediatek,mt6735-infracfg", "syscon";
+		reg = <0x0 0x10000000 0x0 0x1000>;
+		#clock-cells = <1>;
+		#reset-cells = <1>;
+	};
+
+	pericfg: syscon@10002000 {
+		compatible = "mediatek,mt6735-pericfg", "syscon";
+		reg = <0x0 0x10002000 0x0 0x1000>;
+		#clock-cells = <1>;
+		#reset-cells = <1>;
+	};
+
+	apmixedsys: syscon@10209000 {
+		compatible = "mediatek,mt6735-apmixedsys", "syscon";
+		reg = <0x0 0x10209000 0x0 0x1000>;
+		#clock-cells = <1>;
+	};
+
+	topckgen: syscon@10210000 {
+		compatible = "mediatek,mt6735-topckgen", "syscon";
+		reg = <0x0 0x10210000 0x0 0x1000>;
+		#clock-cells = <1>;
 	};
 
 	/*
