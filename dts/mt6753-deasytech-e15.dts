@@ -173,6 +173,10 @@
 		interrupts = <0 79 8>;
 		clocks = <&topckgen 53>, <&pericfg 13>;
 		clock-names = "source", "hclk";
+		/* lk already set up the pins: empty (dummy) states satisfy mtk-sd */
+		pinctrl-names = "default", "state_uhs";
+		pinctrl-0 = <>;
+		pinctrl-1 = <>;
 		bus-width = <8>;
 		max-frequency = <50000000>;
 		non-removable;
