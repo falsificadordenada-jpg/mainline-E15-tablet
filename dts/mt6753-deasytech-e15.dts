@@ -167,6 +167,21 @@
 		#clock-cells = <1>;
 	};
 
+	mmc0: mmc@11230000 {
+		compatible = "mediatek,mt6795-mmc";
+		reg = <0x0 0x11230000 0x0 0x10000>;
+		interrupts = <0 79 8>;
+		clocks = <&topckgen 53>, <&pericfg 13>;
+		clock-names = "source", "hclk";
+		bus-width = <8>;
+		max-frequency = <50000000>;
+		non-removable;
+		no-sd;
+		no-sdio;
+		cap-mmc-highspeed;
+		status = "okay";
+	};
+
 	/*
 	 * lk applies the odmdtbo overlay and needs every target label to exist.
 	 * These parking nodes have no "compatible", so nothing probes from them.
@@ -181,7 +196,6 @@
 		touch: touch { status = "disabled"; };
 		kd_camera_hw1: kd-camera-hw1 { status = "disabled"; };
 		consys: consys { status = "disabled"; };
-		mmc0: mmc0 { status = "disabled"; };
 		mmc1: mmc1 { status = "disabled"; };
 		mmc3: mmc3 { status = "disabled"; };
 		usb0: usb0 { status = "disabled"; };
