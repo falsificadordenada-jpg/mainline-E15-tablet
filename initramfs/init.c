@@ -22,6 +22,32 @@ static void dump(const char *path)
 	close(fd);
 }
 
+/* Copy the kernel log to the USB serial port (if a PC has it open) */
+static void usb_log(void)
+{
+	char rec[1024];
+	ssize_t n;
+	int out = open("/dev/ttyGS0", O_WRONLY | O_NOCTTY | O_NONBLOCK);
+	int in = open("/dev/kmsg", O_RDONLY | O_NONBLOCK);
+
+	if (out < 0 || in < 0)
+		goto out;
+	if (write(out, "\r\n=== E15 log ===\r\n", 19) < 0)
+		goto out;
+	while ((n = read(in, rec, sizeof(rec) - 1)) > 0) {
+		rec[n] = 0;
+		if (write(out, rec, n) < 0)
+			break;
+		if (write(out, "\r", 1) < 0)
+			break;
+	}
+out:
+	if (in >= 0)
+		close(in);
+	if (out >= 0)
+		close(out);
+}
+
 static void list_bound(void)
 {
 	char path[512], target[512];
@@ -50,6 +76,7 @@ int main(void)
 
 	mount("proc", "/proc", "proc", 0, NULL);
 	mount("sysfs", "/sys", "sysfs", 0, NULL);
+	mount("devtmpfs", "/dev", "devtmpfs", 0, NULL);
 	setvbuf(stdout, NULL, _IONBF, 0);
 	uname(&u);
 	printf("\n\n*** E15 MAINLINE IS ALIVE: Linux %s %s ***\n\n", u.release, u.machine);
@@ -60,6 +87,7 @@ int main(void)
 			printf("--- /proc/partitions ---\n");
 			dump("/proc/partitions");
 		}
+		usb_log();
 		sleep(5);
 	}
 }

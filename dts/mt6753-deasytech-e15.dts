@@ -209,6 +209,34 @@
 		status = "okay";
 	};
 
+	/* USB 2.0 PHY: register layout guessed to match tphy v1 (unverified) */
+	u2phy: usb-phy@11210000 {
+		compatible = "mediatek,generic-tphy-v1";
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		u2port0: usb-phy@11210800 {
+			reg = <0x0 0x11210800 0x0 0x100>;
+			clocks = <&uart_clk>;
+			clock-names = "ref";
+			#phy-cells = <1>;
+		};
+	};
+
+	/* Peripheral only: shows up as a USB serial port on the PC */
+	usb_musb: usb@11200000 {
+		compatible = "mediatek,mt2701-musb", "mediatek,mtk-musb";
+		reg = <0x0 0x11200000 0x0 0x1000>;
+		interrupts = <0 72 8>;
+		interrupt-names = "mc";
+		clocks = <&pericfg 10>, <&pericfg 10>, <&apmixedsys 2>;
+		clock-names = "main", "mcu", "univpll";
+		phys = <&u2port0 3>;
+		dr_mode = "peripheral";
+		status = "okay";
+	};
+
 	/*
 	 * lk applies the odmdtbo overlay and needs every target label to exist.
 	 * These parking nodes have no "compatible", so nothing probes from them.
