@@ -167,6 +167,23 @@
 		#clock-cells = <1>;
 	};
 
+	/* Fake fixed supplies: lk already powers the eMMC, this only gives mtk-sd its voltage range */
+	vmmc_fixed: regulator-vmmc {
+		compatible = "regulator-fixed";
+		regulator-name = "vmmc";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		regulator-always-on;
+	};
+
+	vqmmc_fixed: regulator-vqmmc {
+		compatible = "regulator-fixed";
+		regulator-name = "vqmmc";
+		regulator-min-microvolt = <1800000>;
+		regulator-max-microvolt = <1800000>;
+		regulator-always-on;
+	};
+
 	mmc0: mmc@11230000 {
 		compatible = "mediatek,mt6795-mmc";
 		reg = <0x0 0x11230000 0x0 0x10000>;
@@ -177,6 +194,8 @@
 		pinctrl-names = "default", "state_uhs";
 		pinctrl-0 = <>;
 		pinctrl-1 = <>;
+		vmmc-supply = <&vmmc_fixed>;
+		vqmmc-supply = <&vqmmc_fixed>;
 		bus-width = <8>;
 		max-frequency = <50000000>;
 		non-removable;
