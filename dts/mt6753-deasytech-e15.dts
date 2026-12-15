@@ -184,7 +184,11 @@
 		regulator-always-on;
 	};
 
-	mmc0: mmc@11230000 {
+	/*
+	 * Not labelled mmc0 on purpose: the lk overlay would add the stock
+	 * hs400/hs200/ddr caps and a 200 MHz limit, which need tuning we lack.
+	 */
+	emmc: mmc@11230000 {
 		compatible = "mediatek,mt6795-mmc";
 		reg = <0x0 0x11230000 0x0 0x10000>;
 		interrupts = <0 79 8>;
@@ -219,6 +223,7 @@
 		touch: touch { status = "disabled"; };
 		kd_camera_hw1: kd-camera-hw1 { status = "disabled"; };
 		consys: consys { status = "disabled"; };
+		mmc0: mmc0 { status = "disabled"; };
 		mmc1: mmc1 { status = "disabled"; };
 		mmc3: mmc3 { status = "disabled"; };
 		usb0: usb0 { status = "disabled"; };

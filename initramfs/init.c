@@ -54,10 +54,12 @@ int main(void)
 	uname(&u);
 	printf("\n\n*** E15 MAINLINE IS ALIVE: Linux %s %s ***\n\n", u.release, u.machine);
 	list_bound();
-	printf("--- /proc/partitions ---\n");
-	dump("/proc/partitions");
 	for (s = 0;; s += 5) {
 		printf("alive for %d s\n", s);
+		if (s <= 30) {
+			printf("--- /proc/partitions ---\n");
+			dump("/proc/partitions");
+		}
 		sleep(5);
 	}
 }
