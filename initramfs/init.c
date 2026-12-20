@@ -83,7 +83,7 @@ int main(void)
 	list_bound();
 	for (s = 0;; s += 5) {
 		printf("alive for %d s\n", s);
-		if (s <= 30) {
+		if (s == 10) {
 			printf("--- /proc/partitions ---\n");
 			dump("/proc/partitions");
 		}
