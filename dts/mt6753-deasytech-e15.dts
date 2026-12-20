@@ -212,6 +212,7 @@
 	/* USB 2.0 PHY: register layout guessed to match tphy v1 (unverified) */
 	u2phy: usb-phy@11210000 {
 		compatible = "mediatek,generic-tphy-v1";
+		reg = <0x0 0x11210000 0x0 0x800>;
 		#address-cells = <2>;
 		#size-cells = <2>;
 		ranges;
