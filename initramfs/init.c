@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0
 /* Stage 1 init: list bound platform devices and keep the screen alive. */
 #include <dirent.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/mount.h>
+#include <sys/stat.h>
 #include <sys/utsname.h>
 #include <unistd.h>
 
@@ -69,6 +71,40 @@ static void list_bound(void)
 	closedir(d);
 }
 
+/* Try to mount a partition read-only and list its top level */
+static void probe_fs(const char *dev, const char *dir)
+{
+	static const char *const types[] = { "ext4", "f2fs", NULL };
+	struct dirent *e;
+	DIR *d;
+	int i, n = 0;
+
+	mkdir(dir, 0755);
+	for (i = 0; types[i]; i++)
+		if (!mount(dev, dir, types[i], MS_RDONLY, NULL))
+			break;
+	if (!types[i]) {
+		printf("probe %s: mount failed (%s)\n", dev, strerror(errno));
+		return;
+	}
+	printf("probe %s: mounted as %s (ro)\n", dev, types[i]);
+	d = opendir(dir);
+	while (d && (e = readdir(d)) && n++ < 25)
+		printf("  %s\n", e->d_name);
+	if (d)
+		closedir(d);
+	umount(dir);
+}
+
+static void probe_binder(void)
+{
+	mkdir("/binderfs", 0755);
+	if (mount("binder", "/binderfs", "binder", 0, NULL))
+		printf("binderfs: mount failed (%s)\n", strerror(errno));
+	else
+		printf("binderfs: mounted OK\n");
+}
+
 int main(void)
 {
 	struct utsname u;
@@ -86,6 +122,12 @@ int main(void)
 		if (s == 10) {
 			printf("--- /proc/partitions ---\n");
 			dump("/proc/partitions");
+		}
+		if (s == 15) {
+			probe_binder();
+			probe_fs("/dev/mmcblk0p23", "/mnt_system");
+			probe_fs("/dev/mmcblk0p22", "/mnt_vendor");
+			probe_fs("/dev/mmcblk0p25", "/mnt_data");
 		}
 		usb_log();
 		sleep(5);
