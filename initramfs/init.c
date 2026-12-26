@@ -50,6 +50,45 @@ out:
 		close(out);
 }
 
+/* Short message to the screen/kernel log and straight to the USB serial port */
+static void report(const char *fmt, int cpu)
+{
+	char msg[128];
+	int fd, n;
+
+	n = snprintf(msg, sizeof(msg), fmt, cpu);
+	printf("%s", msg);
+	fd = open("/dev/ttyGS0", O_WRONLY | O_NOCTTY | O_NONBLOCK);
+	if (fd < 0)
+		return;
+	if (write(fd, msg, n) == n)
+		if (write(fd, "\r", 1) < 0)
+			printf("tty write failed\n");
+	close(fd);
+}
+
+/*
+ * The kernel boots with maxcpus=1. Start the other cores one at a time, so
+ * that if one of them resets the board we know which one it was.
+ */
+static void online_cpus(void)
+{
+	char path[64];
+	int cpu, fd, ok;
+
+	for (cpu = 1; cpu < 8; cpu++) {
+		report("SMP test: starting cpu%d\n", cpu);
+		sleep(3);
+		snprintf(path, sizeof(path), "/sys/devices/system/cpu/cpu%d/online", cpu);
+		fd = open(path, O_WRONLY);
+		ok = fd >= 0 && write(fd, "1", 1) == 1;
+		if (fd >= 0)
+			close(fd);
+		report(ok ? "SMP test: cpu%d is online\n" : "SMP test: cpu%d FAILED\n", cpu);
+		sleep(2);
+	}
+}
+
 static void list_bound(void)
 {
 	char path[512], target[512];
@@ -128,6 +167,10 @@ int main(void)
 			probe_fs("/dev/mmcblk0p23", "/mnt_system");
 			probe_fs("/dev/mmcblk0p22", "/mnt_vendor");
 			probe_fs("/dev/mmcblk0p25", "/mnt_data");
+		}
+		if (s == 40) {
+			online_cpus();
+			usb_log();
 		}
 		/* dump the full log over USB only now and then, to keep pastes short */
 		if (s == 25 || (s >= 60 && s % 60 == 0))
