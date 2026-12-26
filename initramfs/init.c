@@ -113,23 +113,25 @@ int main(void)
 	mount("proc", "/proc", "proc", 0, NULL);
 	mount("sysfs", "/sys", "sysfs", 0, NULL);
 	mount("devtmpfs", "/dev", "devtmpfs", 0, NULL);
+	/* Send our messages to the kernel log so they reach the USB serial log too */
+	if (!freopen("/dev/kmsg", "w", stdout))
+		freopen("/dev/console", "w", stdout);
 	setvbuf(stdout, NULL, _IONBF, 0);
 	uname(&u);
 	printf("\n\n*** E15 MAINLINE IS ALIVE: Linux %s %s ***\n\n", u.release, u.machine);
 	list_bound();
 	for (s = 0;; s += 5) {
-		printf("alive for %d s\n", s);
+		if (s % 30 == 0)
+			printf("alive for %d s\n", s);
 		if (s == 10) {
-			printf("--- /proc/partitions ---\n");
-			dump("/proc/partitions");
-		}
-		if (s == 15) {
 			probe_binder();
 			probe_fs("/dev/mmcblk0p23", "/mnt_system");
 			probe_fs("/dev/mmcblk0p22", "/mnt_vendor");
 			probe_fs("/dev/mmcblk0p25", "/mnt_data");
 		}
-		usb_log();
+		/* dump the full log over USB only now and then, to keep pastes short */
+		if (s == 25 || (s >= 60 && s % 60 == 0))
+			usb_log();
 		sleep(5);
 	}
 }
